@@ -29,7 +29,7 @@
       <select id="resourceId" name="resourceId">
         <option value="">All resources</option>
         <c:forEach var="res" items="${scopeResources}">
-          <option value="${res.id}" ${form.resourceId == res.id ? 'selected' : ''}><c:out value="${res.name}"/></option>
+          <option value="${res.id}" ${res.id == selectedResourceId ? 'selected' : ''}><c:out value="${res.name}"/></option>
         </c:forEach>
       </select>
     </div>
@@ -68,7 +68,7 @@
               <td><span class="badge badge-${fn:toLowerCase(r.status)}">${r.status.label}</span></td>
               <td class="table-actions">
                 <a class="btn btn-sm btn-ghost" href="${ctx}/manage/reservations/view?id=${r.id}">View</a>
-                <c:if test="${r.status == 'PENDING'}">
+                <c:if test="${r.status == 'PENDING' and r.startAt gt now}">
                   <form method="post" action="${ctx}/manage/reservations/approve">
                     <t:csrf/>
                     <input type="hidden" name="id" value="${r.id}">

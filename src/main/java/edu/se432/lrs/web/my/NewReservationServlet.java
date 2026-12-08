@@ -31,8 +31,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** GET/POST /my/reservations/new?resourceId= : the reservation request form (STUDENT, FACULTY). */
 @WebServlet("/my/reservations/new")
@@ -68,14 +70,7 @@ public class NewReservationServlet extends HttpServlet {
         SessionUser me = Forms.currentUser(req);
         long resourceId = Forms.requireLong(req, "resourceId");
         try {
-            ReservationRequest r = new ReservationRequest();
-            r.setResourceId(resourceId);
-            r.setDate(Forms.dateOrNull(req, "date"));
-            r.setStartTime(Forms.timeOrNull(req, "startTime"));
-            r.setEndTime(Forms.timeOrNull(req, "endTime"));
-            r.setPurposeType(Forms.enumOrNull(req, "purposeType", PurposeType.class));
-            r.setPurpose(Forms.params(req).get("purpose"));
-
+            ReservationRequest r = readRequest(req, resourceId);
             Reservation created = reservations.create(me, r);
             Flash.success(req, "Reservation submitted. Status: Pending Approval.");
             Views.redirect(req, resp, "/my/reservations/view?id=" + created.getId());
@@ -91,6 +86,31 @@ public class NewReservationServlet extends HttpServlet {
             Views.render(req, resp, "my/reservation-form");
         }
         // NotFoundException, ForbiddenException, DataAccessException propagate (ErrorFilter / 500 page).
+    }
+
+    /** Reads the form; every badly formatted field is reported at once, not only the first one. */
+    private static ReservationRequest readRequest(HttpServletRequest req, long resourceId) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        ReservationRequest r = new ReservationRequest();
+        r.setResourceId(resourceId);
+        r.setDate(read(errors, () -> Forms.dateOrNull(req, "date")));
+        r.setStartTime(read(errors, () -> Forms.timeOrNull(req, "startTime")));
+        r.setEndTime(read(errors, () -> Forms.timeOrNull(req, "endTime")));
+        r.setPurposeType(read(errors, () -> Forms.enumOrNull(req, "purposeType", PurposeType.class)));
+        r.setPurpose(Forms.params(req).get("purpose"));
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+        return r;
+    }
+
+    private static <T> T read(Map<String, String> errors, Supplier<T> parse) {
+        try {
+            return parse.get();
+        } catch (ValidationException e) {
+            errors.putAll(e.getFieldErrors());
+            return null;
+        }
     }
 
     /** Resource summary, whether (and why not) it can be reserved, time and purpose options. */

@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -60,11 +61,14 @@ public class ManageReservationsServlet extends HttpServlet {
             f = new ReservationFilter();
             f.setStatus(ReservationStatus.PENDING);
             statusParam = ReservationStatus.PENDING.name();
+            form = Map.of();                                   // do not echo the bad values back
         }
         Page<Reservation> page = reservations.listManaged(me, f);
 
         req.setAttribute("page", page);
         req.setAttribute("form", form);
+        req.setAttribute("selectedResourceId", f.getResourceId());
+        req.setAttribute("now", LocalDateTime.now());              // inline Approve only before the start
         req.setAttribute("selectedStatus", statusParam);
         req.setAttribute("statuses", ReservationStatus.values());
         req.setAttribute("scopeResources", resourcesInScope(me));
