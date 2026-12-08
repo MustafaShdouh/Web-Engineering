@@ -6,6 +6,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import edu.se432.lrs.db.Tx;
 import edu.se432.lrs.model.ResourceType;
 import edu.se432.lrs.model.Role;
+import edu.se432.lrs.model.SessionUser;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -35,6 +36,7 @@ import javax.sql.DataSource;
  * &#64;BeforeEach void setUp() { TestDb.reset(); }
  * long student = TestDb.user(Role.STUDENT, 1);
  * long lab     = TestDb.resource(ResourceType.LABORATORY, 1);
+ * SessionUser me = TestDb.session(student);
  * </pre>
  */
 public final class TestDb {
@@ -235,6 +237,27 @@ public final class TestDb {
             return id;
         } catch (SQLException e) {
             throw new IllegalStateException("TestDb.resource failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** The session snapshot of a user created by the fixtures, as S1 would put it in the HttpSession at login. */
+    public static SessionUser session(long userId) {
+        String sql = "SELECT id, full_name, email, role, faculty_id, department_id, managed_department_id"
+                + " FROM app_user WHERE id = ?";
+        try (Connection c = dataSource().getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalArgumentException("No such user " + userId);
+                }
+                int managed = rs.getInt("managed_department_id");
+                Integer managedOrNull = rs.wasNull() ? null : managed;
+                return new SessionUser(rs.getLong("id"), rs.getString("full_name"), rs.getString("email"),
+                        Role.valueOf(rs.getString("role")), rs.getInt("faculty_id"), rs.getInt("department_id"),
+                        managedOrNull);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("TestDb.session failed: " + e.getMessage(), e);
         }
     }
 
