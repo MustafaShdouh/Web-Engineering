@@ -15,7 +15,7 @@ const App = {
             }
         }
         const query = qs.toString();
-        const url = this.ctx + path + (query ? "?" + query : "");
+        const url = App.ctx + path + (query ? "?" + query : "");
         const res = await fetch(url, {
             headers: { "Accept": "application/json" }
         });
@@ -43,7 +43,6 @@ const App = {
         if (!host) {
             host = document.createElement("div");
             host.id = "toast-container";
-            host.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2000;display:flex;flex-direction:column;gap:8px;max-width:360px;";
             document.body.appendChild(host);
         }
         const el = document.createElement("div");

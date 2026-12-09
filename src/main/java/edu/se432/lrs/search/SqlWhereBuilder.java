@@ -41,7 +41,11 @@ public final class SqlWhereBuilder {
     public int bind(PreparedStatement ps, int startIndex) throws SQLException {
         int idx = startIndex;
         for (Object val : values) {
-            ps.setObject(idx++, val);
+            if (val instanceof Enum<?> e) {
+                ps.setString(idx++, e.name());
+            } else {
+                ps.setObject(idx++, val);
+            }
         }
         return idx;
     }
