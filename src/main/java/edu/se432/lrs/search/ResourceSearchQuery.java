@@ -1,62 +1,175 @@
 package edu.se432.lrs.search;
 
+import edu.se432.lrs.exception.ValidationException;
+import edu.se432.lrs.model.ResourceStatus;
 import edu.se432.lrs.model.ResourceType;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-/** Search parameters and criteria for browsing resources (owner S3). */
+/** Search parameters for browsing resources (owner S3, A.7). */
 public class ResourceSearchQuery {
 
-    public static final int DEFAULT_PAGE_SIZE = 12;
+    public static final int DEFAULT_PAGE_SIZE = 20;
 
-    private String keyword;
+    private String name;
     private ResourceType type;
-    private Integer categoryId;
     private Integer facultyId;
     private Integer departmentId;
-    private Integer minCapacity;
-    private boolean availableOnly;
+    private String location;
+    private ResourceStatus status;
     private LocalDate date;
     private LocalTime startTime;
     private LocalTime endTime;
+    private Integer minCapacity;
+    private String specs;
     private int page = 1;
-    private int pageSize = DEFAULT_PAGE_SIZE;
-    private final List<SearchCriterion> criteria = new ArrayList<>();
 
     public ResourceSearchQuery() {
     }
 
-    public ResourceSearchQuery addCriterion(SearchCriterion criterion) {
-        if (criterion != null) {
-            criteria.add(criterion);
+    public static ResourceSearchQuery fromParams(Map<String, String> params) {
+        ResourceSearchQuery q = new ResourceSearchQuery();
+        if (params == null || params.isEmpty()) {
+            return q;
         }
-        return this;
-    }
 
-    public List<SearchCriterion> getCriteria() {
-        return Collections.unmodifiableList(criteria);
-    }
+        Map<String, String> errors = new LinkedHashMap<>();
 
-    public SqlWhereBuilder toWhereBuilder() {
-        SqlWhereBuilder where = new SqlWhereBuilder();
-        for (SearchCriterion criterion : criteria) {
-            if (criterion.isActive()) {
-                criterion.apply(where);
+        q.setName(trimToNull(params.get("name")));
+        q.setLocation(trimToNull(params.get("location")));
+        q.setSpecs(trimToNull(params.get("specs")));
+
+        String typeRaw = trimToNull(params.get("type"));
+        if (typeRaw != null) {
+            try {
+                q.setType(ResourceType.valueOf(typeRaw.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                errors.put("type", "Invalid resource type.");
             }
         }
-        return where;
+
+        String facultyRaw = trimToNull(params.get("facultyId"));
+        if (facultyRaw != null) {
+            try {
+                q.setFacultyId(Integer.parseInt(facultyRaw));
+            } catch (NumberFormatException e) {
+                errors.put("facultyId", "Invalid faculty ID.");
+            }
+        }
+
+        String departmentRaw = trimToNull(params.get("departmentId"));
+        if (departmentRaw != null) {
+            try {
+                q.setDepartmentId(Integer.parseInt(departmentRaw));
+            } catch (NumberFormatException e) {
+                errors.put("departmentId", "Invalid department ID.");
+            }
+        }
+
+        String statusRaw = trimToNull(params.get("status"));
+        if (statusRaw != null) {
+            try {
+                q.setStatus(ResourceStatus.valueOf(statusRaw.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                errors.put("status", "Invalid resource status.");
+            }
+        }
+
+        String minCapRaw = trimToNull(params.get("minCapacity"));
+        if (minCapRaw != null) {
+            try {
+                int cap = Integer.parseInt(minCapRaw);
+                if (cap < 0) {
+                    errors.put("minCapacity", "Minimum capacity cannot be negative.");
+                } else {
+                    q.setMinCapacity(cap);
+                }
+            } catch (NumberFormatException e) {
+                errors.put("minCapacity", "Invalid minimum capacity.");
+            }
+        }
+
+        String pageRaw = trimToNull(params.get("page"));
+        if (pageRaw != null) {
+            try {
+                int p = Integer.parseInt(pageRaw);
+                if (p < 1) {
+                    errors.put("page", "Page must be at least 1.");
+                } else {
+                    q.setPage(p);
+                }
+            } catch (NumberFormatException e) {
+                errors.put("page", "Invalid page number.");
+            }
+        }
+
+        String dateRaw = trimToNull(params.get("date"));
+        String startRaw = trimToNull(params.get("startTime"));
+        String endRaw = trimToNull(params.get("endTime"));
+
+        if (dateRaw != null) {
+            try {
+                q.setDate(LocalDate.parse(dateRaw));
+            } catch (DateTimeParseException e) {
+                errors.put("date", "Invalid date format (expected YYYY-MM-DD).");
+            }
+        }
+        if (startRaw != null) {
+            try {
+                q.setStartTime(LocalTime.parse(startRaw));
+            } catch (DateTimeParseException e) {
+                errors.put("startTime", "Invalid start time format (expected HH:MM).");
+            }
+        }
+        if (endRaw != null) {
+            try {
+                q.setEndTime(LocalTime.parse(endRaw));
+            } catch (DateTimeParseException e) {
+                errors.put("endTime", "Invalid end time format (expected HH:MM).");
+            }
+        }
+
+        boolean anyTimeParam = dateRaw != null || startRaw != null || endRaw != null;
+        if (anyTimeParam) {
+            if (dateRaw == null) {
+                errors.put("date", "Date is required when filtering by time.");
+            }
+            if (startRaw == null) {
+                errors.put("startTime", "Start time is required when filtering by date/time.");
+            }
+            if (endRaw == null) {
+                errors.put("endTime", "End time is required when filtering by date/time.");
+            }
+            if (q.getStartTime() != null && q.getEndTime() != null && !q.getEndTime().isAfter(q.getStartTime())) {
+                errors.put("endTime", "End time must be after start time.");
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        return q;
     }
 
-    public String getKeyword() {
-        return keyword;
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
-    public void setKeyword(String keyword) {
-        this.keyword = keyword;
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     public ResourceType getType() {
@@ -65,14 +178,6 @@ public class ResourceSearchQuery {
 
     public void setType(ResourceType type) {
         this.type = type;
-    }
-
-    public Integer getCategoryId() {
-        return categoryId;
-    }
-
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
     }
 
     public Integer getFacultyId() {
@@ -91,20 +196,20 @@ public class ResourceSearchQuery {
         this.departmentId = departmentId;
     }
 
-    public Integer getMinCapacity() {
-        return minCapacity;
+    public String getLocation() {
+        return location;
     }
 
-    public void setMinCapacity(Integer minCapacity) {
-        this.minCapacity = minCapacity;
+    public void setLocation(String location) {
+        this.location = location;
     }
 
-    public boolean isAvailableOnly() {
-        return availableOnly;
+    public ResourceStatus getStatus() {
+        return status;
     }
 
-    public void setAvailableOnly(boolean availableOnly) {
-        this.availableOnly = availableOnly;
+    public void setStatus(ResourceStatus status) {
+        this.status = status;
     }
 
     public LocalDate getDate() {
@@ -131,6 +236,22 @@ public class ResourceSearchQuery {
         this.endTime = endTime;
     }
 
+    public Integer getMinCapacity() {
+        return minCapacity;
+    }
+
+    public void setMinCapacity(Integer minCapacity) {
+        this.minCapacity = minCapacity;
+    }
+
+    public String getSpecs() {
+        return specs;
+    }
+
+    public void setSpecs(String specs) {
+        this.specs = specs;
+    }
+
     public int getPage() {
         return Math.max(1, page);
     }
@@ -140,14 +261,10 @@ public class ResourceSearchQuery {
     }
 
     public int getPageSize() {
-        return pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE;
-    }
-
-    public void setPageSize(int pageSize) {
-        this.pageSize = pageSize;
+        return DEFAULT_PAGE_SIZE;
     }
 
     public int getOffset() {
-        return (getPage() - 1) * getPageSize();
+        return (getPage() - 1) * DEFAULT_PAGE_SIZE;
     }
 }

@@ -2,7 +2,6 @@ package edu.se432.lrs.service.impl;
 
 import edu.se432.lrs.dao.MaintenanceDao;
 import edu.se432.lrs.dao.ReservationDao;
-import edu.se432.lrs.dao.ReservationHistoryDao;
 import edu.se432.lrs.dao.ResourceDao;
 import edu.se432.lrs.db.Tx;
 import edu.se432.lrs.model.MaintenanceWindow;
@@ -19,15 +18,13 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     private final MaintenanceDao maintenance;
     private final ResourceDao resources;
     private final ReservationDao reservations;
-    private final ReservationHistoryDao history;
 
     public MaintenanceServiceImpl(Tx tx, MaintenanceDao maintenance, ResourceDao resources,
-                                  ReservationDao reservations, ReservationHistoryDao history) {
+                                  ReservationDao reservations) {
         this.tx = tx;
         this.maintenance = maintenance;
         this.resources = resources;
         this.reservations = reservations;
-        this.history = history;
     }
 
     @Override

@@ -14,19 +14,32 @@ public final class ReservationRules {
     private ReservationRules() {
     }
 
+    public static LocalTime openTime(Resource r, SystemSettings s) {
+        if (r != null && r.getOpenTime() != null) {
+            return r.getOpenTime();
+        }
+        return s != null ? s.getDefaultOpenTime() : null;
+    }
+
+    public static LocalTime closeTime(Resource r, SystemSettings s) {
+        if (r != null && r.getCloseTime() != null) {
+            return r.getCloseTime();
+        }
+        return s != null ? s.getDefaultCloseTime() : null;
+    }
+
     public static Verdict check(Resource resource, LocalDateTime start, LocalDateTime end,
                                 SystemSettings rules, LocalDateTime now) {
         if (resource == null || rules == null || now == null
-                || start == null || end == null || !end.isAfter(start)) {
+                || start == null || end == null
+                || !end.isAfter(start)
+                || !start.toLocalDate().equals(end.toLocalDate())) {
             return Verdict.INVALID_RANGE;
         }
         if (!isOnGrid(start) || !isOnGrid(end)) {
             return Verdict.OFF_GRID;
         }
-        if (resource.getStatus() != ResourceStatus.AVAILABLE) {
-            return Verdict.RESOURCE_NOT_AVAILABLE;
-        }
-        if (start.isBefore(now)) {
+        if (!start.isAfter(now)) {
             return Verdict.IN_PAST;
         }
         if (start.toLocalDate().isAfter(now.toLocalDate().plusDays(rules.getMaxDaysAhead()))) {
@@ -35,11 +48,13 @@ public final class ReservationRules {
         if (Duration.between(start, end).toMinutes() > rules.getMaxReservationMinutes()) {
             return Verdict.TOO_LONG;
         }
+        if (resource.getStatus() != ResourceStatus.AVAILABLE) {
+            return Verdict.RESOURCE_NOT_AVAILABLE;
+        }
 
-        LocalTime open = resource.getOpenTime() != null ? resource.getOpenTime() : rules.getDefaultOpenTime();
-        LocalTime close = resource.getCloseTime() != null ? resource.getCloseTime() : rules.getDefaultCloseTime();
-        if (!start.toLocalDate().equals(end.toLocalDate())
-                || (open != null && start.toLocalTime().isBefore(open))
+        LocalTime open = openTime(resource, rules);
+        LocalTime close = closeTime(resource, rules);
+        if ((open != null && start.toLocalTime().isBefore(open))
                 || (close != null && end.toLocalTime().isAfter(close))) {
             return Verdict.OUTSIDE_HOURS;
         }
