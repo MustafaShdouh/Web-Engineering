@@ -1,5 +1,6 @@
-package edu.se432.lrs.dao;
+package edu.se432.lrs.dao.jdbc;
 
+import edu.se432.lrs.dao.MaintenanceDao;
 import edu.se432.lrs.model.MaintenanceWindow;
 import edu.se432.lrs.model.TimeSlot;
 
