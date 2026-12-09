@@ -11,6 +11,7 @@ import edu.se432.lrs.model.TimeSlot;
 import edu.se432.lrs.service.AvailabilityService;
 import edu.se432.lrs.service.SettingsService;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -40,7 +41,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
     }
 
     @Override
-    public List<TimeSlot> slots(SessionUser user, long resourceId, LocalDateTime from, LocalDateTime to) {
+    public List<TimeSlot> slots(SessionUser user, long resourceId, LocalDate from, int days) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 }

@@ -94,7 +94,7 @@ public class JdbcMaintenanceDao implements MaintenanceDao {
             throws SQLException {
         String sql = BASE_SELECT
                 + " WHERE mw.resource_id = ?"
-                + (includePast ? "" : " AND mw.end_at > now()")
+                + (includePast ? "" : " AND mw.status = 'SCHEDULED' AND mw.end_at > now()")
                 + " ORDER BY mw.start_at ASC";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, resourceId);
@@ -153,7 +153,7 @@ public class JdbcMaintenanceDao implements MaintenanceDao {
                     slot.setStart(rs.getObject("start_at", LocalDateTime.class));
                     slot.setEnd(rs.getObject("end_at", LocalDateTime.class));
                     slot.setKind(SlotKind.MAINTENANCE);
-                    slot.setLabel(rs.getString("reason"));
+                    slot.setLabel("Maintenance: " + rs.getString("reason"));
                     slots.add(slot);
                 }
                 return slots;

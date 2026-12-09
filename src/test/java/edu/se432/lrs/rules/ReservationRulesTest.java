@@ -1,5 +1,6 @@
 package edu.se432.lrs.rules;
 
+import edu.se432.lrs.model.Laboratory;
 import edu.se432.lrs.model.Resource;
 import edu.se432.lrs.model.ResourceStatus;
 import edu.se432.lrs.model.SystemSettings;
@@ -26,7 +27,7 @@ class ReservationRulesTest {
     }
 
     private static Resource availableResource() {
-        Resource r = new Resource();
+        Resource r = new Laboratory();
         r.setStatus(ResourceStatus.AVAILABLE);
         return r;
     }
@@ -76,7 +77,7 @@ class ReservationRulesTest {
     void checkOrderMatchesContractPrecedence() {
         SystemSettings settings = defaultSettings();
         Resource unavailable = availableResource();
-        unavailable.setStatus(ResourceStatus.MAINTENANCE);
+        unavailable.setStatus(ResourceStatus.UNDER_MAINTENANCE);
 
         // Violates everything at once -> INVALID_RANGE wins first
         LocalDateTime badRangeStart = NOW.minusHours(1).withMinute(7);
