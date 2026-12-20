@@ -1,4 +1,7 @@
-package edu.se432.lrs.search;
+package edu.se432.lrs.search.criteria;
+
+import edu.se432.lrs.search.SearchCriterion;
+import edu.se432.lrs.search.SqlWhereBuilder;
 
 public class LocationCriterion implements SearchCriterion {
     private final String location;
@@ -15,7 +18,7 @@ public class LocationCriterion implements SearchCriterion {
     @Override
     public void apply(SqlWhereBuilder where) {
         if (isActive()) {
-            where.and("LOWER(location) LIKE ? ESCAPE '\\'", "%" + NameCriterion.escapeLike(location) + "%");
+            where.and("lower(location) LIKE ? ESCAPE '\\'", "%" + NameCriterion.escapeLike(location) + "%");
         }
     }
 }

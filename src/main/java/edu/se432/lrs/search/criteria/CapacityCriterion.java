@@ -1,9 +1,12 @@
-package edu.se432.lrs.search;
+package edu.se432.lrs.search.criteria;
 
-public class MinCapacityCriterion implements SearchCriterion {
+import edu.se432.lrs.search.SearchCriterion;
+import edu.se432.lrs.search.SqlWhereBuilder;
+
+public class CapacityCriterion implements SearchCriterion {
     private final Integer minCapacity;
 
-    public MinCapacityCriterion(Integer minCapacity) {
+    public CapacityCriterion(Integer minCapacity) {
         this.minCapacity = minCapacity;
     }
 

@@ -4,34 +4,34 @@ import edu.se432.lrs.dao.MaintenanceDao;
 import edu.se432.lrs.dao.ReservationDao;
 import edu.se432.lrs.dao.ResourceDao;
 import edu.se432.lrs.db.Tx;
-import edu.se432.lrs.model.MaintenanceWindow;
-import edu.se432.lrs.model.SessionUser;
-import edu.se432.lrs.service.MaintenanceService;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import edu.se432.lrs.exception.ForbiddenException;
-import edu.se432.lrs.exception.ValidationException;
-import edu.se432.lrs.model.Role;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 import edu.se432.lrs.exception.ConflictException;
 import edu.se432.lrs.exception.NotFoundException;
+import edu.se432.lrs.exception.ValidationException;
 import edu.se432.lrs.model.MaintenanceStatus;
+import edu.se432.lrs.model.MaintenanceWindow;
 import edu.se432.lrs.model.Resource;
+import edu.se432.lrs.model.SessionUser;
 import edu.se432.lrs.security.AccessPolicy;
+import edu.se432.lrs.service.MaintenanceService;
 
-/** Maintenance service implementation (owner S3). */
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 public class MaintenanceServiceImpl implements MaintenanceService {
-
     private final Tx tx;
     private final MaintenanceDao maintenance;
     private final ResourceDao resources;
     private final ReservationDao reservations;
 
-    public MaintenanceServiceImpl(Tx tx, MaintenanceDao maintenance, ResourceDao resources,
-                                  ReservationDao reservations) {
+    public MaintenanceServiceImpl(
+            Tx tx,
+            MaintenanceDao maintenance,
+            ResourceDao resources,
+            ReservationDao reservations
+    ) {
         this.tx = tx;
         this.maintenance = maintenance;
         this.resources = resources;
@@ -39,67 +39,78 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     }
 
     @Override
-    public MaintenanceWindow schedule(SessionUser actor, long resourceId, LocalDateTime start,
-                                      LocalDateTime end, String reason) {
-          requireManager(actor);
-        validateSchedule(resourceId, start, end, reason);
-        String trimmedReason = reason.trim();                              
-       try {
-            return tx.inTransaction(c -> {
-                // 1. Lock the resource row first (Shared Contract A.8) & check department scope.
-                Resource resource = resources.lockForUpdate(c, resourceId)
-                        .filter(r -> AccessPolicy.canManageResource(actor, r))
-                        .orElseThrow(() -> new NotFoundException("Resource"));
-
-                // 2. Refuse if any PENDING or APPROVED reservations overlap [start, end).
-                int overlapping = reservations.countActiveOverlapping(c, resource.getId(), start, end);
-                if (overlapping > 0) {
-                    throw new ConflictException(
-                            "HAS_RESERVATIONS",
-                            "Cannot schedule maintenance: " + overlapping
-                                    + " active reservation(s) overlap this time.");
-                }
-
-                // 3. Insert the scheduled maintenance window.
-                MaintenanceWindow m = new MaintenanceWindow();
-                m.setResourceId(resource.getId());
-                m.setStartAt(start);
-                m.setEndAt(end);
-                m.setReason(trimmedReason);
-                m.setStatus(MaintenanceStatus.SCHEDULED);
-                m.setCreatedBy(actor.getId());
-                long id = maintenance.insert(c, m);
-
-                // 4. Reload so DB-generated fields (createdAt, resourceName, createdByName) are populated.
-                return maintenance.findById(c, id)
-                        .orElseThrow(() -> new NotFoundException("Maintenance window"));
-            });
-        } catch (ConflictException e) {
-            if ("OVERLAP".equals(e.getCode())) {
-                throw new ConflictException("OVERLAP", "Another maintenance window already overlaps this time.");
+    public MaintenanceWindow schedule(
+            SessionUser actor,
+            long resourceId,
+            LocalDateTime start,
+            LocalDateTime end,
+            String reason
+    ) {
+        LocalDateTime now = LocalDateTime.now();
+        return tx.inTransaction(c -> {
+            Resource resource = resources.lockForUpdate(c, resourceId)
+                    .orElseThrow(() -> new NotFoundException("Resource not found."));
+            if (!AccessPolicy.canManageResource(actor, resource)) {
+                throw new NotFoundException("Resource not found.");
             }
-            throw e;
-        }
 
+            Map<String, String> errors = validate(start, end, reason, now);
+            if (!errors.isEmpty()) {
+                throw new ValidationException(errors);
+            }
+
+            int overlapping = reservations.countActiveOverlapping(c, resourceId, start, end);
+            if (overlapping > 0) {
+                throw new ConflictException(
+                        "RESERVATIONS_EXIST",
+                        overlapping + " active reservation(s) overlap this window. Cancel them first."
+                );
+            }
+
+            MaintenanceWindow window = new MaintenanceWindow();
+            window.setResourceId(resourceId);
+            window.setResourceName(resource.getName());
+            window.setStartAt(start);
+            window.setEndAt(end);
+            window.setReason(reason.trim());
+            window.setStatus(MaintenanceStatus.SCHEDULED);
+            window.setCreatedBy(actor.getId());
+            window.setCreatedByName(actor.getFullName());
+            window.setCreatedAt(now);
+
+            long id;
+            try {
+                id = maintenance.insert(c, window);
+            } catch (SQLException e) {
+                if ("23P01".equals(e.getSQLState())) {
+                    throw new ConflictException(
+                            "OVERLAP",
+                            "Another maintenance window is already scheduled during that time."
+                    );
+                }
+                throw e;
+            }
+
+            return maintenance.findById(c, id).orElseGet(() -> {
+                window.setId(id);
+                return window;
+            });
+        });
     }
 
     @Override
     public void cancel(SessionUser actor, long maintenanceId) {
-       requireManager(actor);
         tx.inTransaction(c -> {
-            MaintenanceWindow mw = maintenance.findById(c, maintenanceId)
-                    .orElseThrow(() -> new NotFoundException("Maintenance window"));
+            MaintenanceWindow existing = maintenance.findById(c, maintenanceId)
+                    .orElseThrow(() -> new NotFoundException("Maintenance window not found."));
 
-            // Lock the resource row first (Shared Contract A.8) & verify department scope.
-            resources.lockForUpdate(c, mw.getResourceId())
-                    .filter(r -> AccessPolicy.canManageResource(actor, r))
-                    .orElseThrow(() -> new NotFoundException("Maintenance window"));
-
-            // JdbcMaintenanceDao.cancel only updates rows where status = 'SCHEDULED'.
-            if (!maintenance.cancel(c, mw.getId())) {
-                throw new ConflictException(
-                        "INVALID_STATE",
-                        "Only scheduled maintenance windows can be cancelled.");
+            Resource resource = resources.lockForUpdate(c, existing.getResourceId())
+                    .orElseThrow(() -> new NotFoundException("Maintenance window not found."));
+            if (!AccessPolicy.canManageResource(actor, resource)) {
+                throw new NotFoundException("Maintenance window not found.");
+            }
+            if (existing.getStatus() != MaintenanceStatus.SCHEDULED || !maintenance.cancel(c, maintenanceId)) {
+                throw new ConflictException("INVALID_STATE", "This maintenance window is already cancelled.");
             }
             return null;
         });
@@ -107,45 +118,57 @@ public class MaintenanceServiceImpl implements MaintenanceService {
 
     @Override
     public List<MaintenanceWindow> listForResource(SessionUser actor, long resourceId, boolean includePast) {
-        requireManager(actor);
         return tx.readOnly(c -> {
             Resource resource = resources.findById(c, resourceId)
-                    .filter(r -> AccessPolicy.canManageResource(actor, r))
-                    .orElseThrow(() -> new NotFoundException("Resource"));
-
-            return maintenance.findByResource(c, resource.getId(), includePast);
+                    .orElseThrow(() -> new NotFoundException("Resource not found."));
+            if (!AccessPolicy.canManageResource(actor, resource)) {
+                throw new NotFoundException("Resource not found.");
+            }
+            return maintenance.findByResource(c, resourceId, includePast);
         });
     }
 
-    private static boolean isManager(SessionUser actor) {
-        return actor != null && actor.hasRole(Role.LAB_ADMIN, Role.SYS_ADMIN);
-    }
-
-    private static void requireManager(SessionUser actor) {
-        if (!isManager(actor)) {
-            throw new ForbiddenException("Only administrators can manage maintenance windows.");
-        }
-    }
-
-    private static void validateSchedule(long resourceId, LocalDateTime start, LocalDateTime end, String reason) {
+    private static Map<String, String> validate(
+            LocalDateTime start,
+            LocalDateTime end,
+            String reason,
+            LocalDateTime now
+    ) {
         Map<String, String> errors = new LinkedHashMap<>();
-        if (resourceId <= 0) {
-            errors.put("resourceId", "Choose a resource.");
-        }
+
         if (start == null) {
-            errors.put("start", "Choose a start time.");
+            errors.put("startDate", "Start date and time are required.");
+        } else {
+            if (!isOnGrid(start)) {
+                errors.put("startTime", "Times must be on a 15-minute boundary.");
+            }
+            if (!start.isAfter(now)) {
+                String key = start.toLocalDate().isBefore(now.toLocalDate()) ? "startDate" : "startTime";
+                errors.putIfAbsent(key, "Start time must be in the future.");
+            }
         }
+
         if (end == null) {
-            errors.put("end", "Choose an end time.");
-        } else if (start != null && !end.isAfter(start)) {
-            errors.put("end", "End time must be after start time.");
+            errors.put("endDate", "End date and time are required.");
+        } else {
+            if (!isOnGrid(end)) {
+                errors.put("endTime", "Times must be on a 15-minute boundary.");
+            }
+            if (start != null && !end.isAfter(start)) {
+                String key = end.toLocalDate().isBefore(start.toLocalDate()) ? "endDate" : "endTime";
+                errors.putIfAbsent(key, "End time must be after start time.");
+            }
         }
-        String text = reason == null ? "" : reason.trim();
-        if (text.length() < 3 || text.length() > 255) {
-            errors.put("reason", "Give a reason of 3 to 255 characters.");
+
+        String trimmed = (reason == null) ? "" : reason.trim();
+        if (trimmed.length() < 3 || trimmed.length() > 255) {
+            errors.put("reason", "Reason must be between 3 and 255 characters.");
         }
-        if (!errors.isEmpty()) {
-            throw new ValidationException(errors);
-        }
+
+        return errors;
+    }
+
+    private static boolean isOnGrid(LocalDateTime dt) {
+        return dt.getMinute() % 15 == 0 && dt.getSecond() == 0 && dt.getNano() == 0;
     }
 }

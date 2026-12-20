@@ -1,6 +1,8 @@
-package edu.se432.lrs.search;
+package edu.se432.lrs.search.criteria;
 
 import edu.se432.lrs.model.ResourceType;
+import edu.se432.lrs.search.SearchCriterion;
+import edu.se432.lrs.search.SqlWhereBuilder;
 
 public class TypeCriterion implements SearchCriterion {
     private final ResourceType type;

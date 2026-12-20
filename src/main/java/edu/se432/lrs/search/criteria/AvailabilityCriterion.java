@@ -1,11 +1,13 @@
-package edu.se432.lrs.search;
+package edu.se432.lrs.search.criteria;
 
 import edu.se432.lrs.model.ResourceStatus;
+import edu.se432.lrs.search.SearchCriterion;
+import edu.se432.lrs.search.SqlWhereBuilder;
 
-public class StatusCriterion implements SearchCriterion {
+public class AvailabilityCriterion implements SearchCriterion {
     private final ResourceStatus status;
 
-    public StatusCriterion(ResourceStatus status) {
+    public AvailabilityCriterion(ResourceStatus status) {
         this.status = status;
     }
 
