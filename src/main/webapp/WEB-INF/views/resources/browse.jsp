@@ -3,7 +3,7 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 
-<t:page title="Resources" eyebrow="01 Resources" active="resources" scripts="browse.js">
+<t:page title="Resources" eyebrow="01 · Resources" active="resources" scripts="browse.js">
     <div class="stack">
         <form id="search-form" class="card toolbar stack" method="get"
               action="${pageContext.request.contextPath}/resources">

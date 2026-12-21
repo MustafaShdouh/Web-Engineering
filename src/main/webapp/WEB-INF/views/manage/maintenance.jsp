@@ -4,7 +4,7 @@
 <%@ taglib prefix="lrs" uri="http://se432.edu/lrs" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 
-<t:page title="Maintenance — ${resource.name}" eyebrow="12 Maintenance"
+<t:page title="Maintenance — ${resource.name}" eyebrow="12 · Maintenance"
         active="manage-resources" scripts="maintenance.js">
     <div class="stack">
         <div class="row toolbar">

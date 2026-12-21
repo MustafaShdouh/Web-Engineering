@@ -4,7 +4,7 @@
 <%@ taglib prefix="lrs" uri="http://se432.edu/lrs" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 
-<t:page title="${resource.name}" eyebrow="02 Resource" active="resources">
+<t:page title="${resource.name}" eyebrow="02 · Resource" active="resources">
     <div class="stack">
         <div class="row">
             <span class="badge badge-${fn:toLowerCase(resource.status)}">

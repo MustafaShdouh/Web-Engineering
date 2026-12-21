@@ -42,7 +42,7 @@ public class ResourcesApiServlet extends HttpServlet {
             Page<Resource> page = search.search(me, query);
 
             String ctx = req.getContextPath();
-            List> items = new ArrayList<>(page.getItems().size());
+            List<Map<String, Object>> items = new ArrayList<>(page.getItems().size());
             for (Resource r : page.getItems()) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("id", r.getId());

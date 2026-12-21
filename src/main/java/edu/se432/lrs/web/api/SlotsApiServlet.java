@@ -66,7 +66,7 @@ public class SlotsApiServlet extends HttpServlet {
             LocalTime close = ReservationRules.closeTime(resource, currentSettings);
             LocalDate maxDate = LocalDate.now().plusDays(currentSettings.getMaxDaysAhead());
 
-            List> slotItems = new ArrayList<>(slots.size());
+            List<Map<String, Object>> slotItems = new ArrayList<>(slots.size());
             for (TimeSlot slot : slots) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("start", slot.getStart());
