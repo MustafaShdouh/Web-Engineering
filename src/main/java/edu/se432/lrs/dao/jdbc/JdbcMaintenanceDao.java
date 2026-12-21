@@ -10,7 +10,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
+
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -45,8 +45,8 @@ public class JdbcMaintenanceDao implements MaintenanceDao {
         MaintenanceStatus status = m.getStatus() != null ? m.getStatus() : MaintenanceStatus.SCHEDULED;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, m.getResourceId());
-            ps.setTimestamp(2, Timestamp.valueOf(m.getStartAt()));
-            ps.setTimestamp(3, Timestamp.valueOf(m.getEndAt()));
+            ps.setObject(2, m.getStartAt());
+            ps.setObject(3, m.getEndAt());
             ps.setString(4, m.getReason());
             ps.setString(5, status.name());
             if (m.getCreatedBy() != null) {
@@ -122,8 +122,8 @@ public class JdbcMaintenanceDao implements MaintenanceDao {
                 """;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, resourceId);
-            ps.setTimestamp(2, Timestamp.valueOf(end));
-            ps.setTimestamp(3, Timestamp.valueOf(start));
+            ps.setObject(2, end);
+            ps.setObject(3, start);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
@@ -144,8 +144,8 @@ public class JdbcMaintenanceDao implements MaintenanceDao {
                 """;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, resourceId);
-            ps.setTimestamp(2, Timestamp.valueOf(to));
-            ps.setTimestamp(3, Timestamp.valueOf(from));
+            ps.setObject(2, to);
+            ps.setObject(3, from);
             try (ResultSet rs = ps.executeQuery()) {
                 List<TimeSlot> slots = new ArrayList<>();
                 while (rs.next()) {
