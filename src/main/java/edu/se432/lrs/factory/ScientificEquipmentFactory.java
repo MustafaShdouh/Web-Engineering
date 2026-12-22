@@ -44,6 +44,18 @@ public class ScientificEquipmentFactory extends ResourceFactory {
     }
 
     @Override
+    protected void formSpecific(Resource r, Map<String, String> f) {
+        ScientificEquipment se = (ScientificEquipment) r;
+        f.put("model", se.getModel());
+        f.put("serialNumber", se.getSerialNumber());
+        f.put("usageInstructions", se.getUsageInstructions());
+        if (se.isRequiresTraining()) {
+            f.put("requiresTraining", "on");
+        }
+        put(f, "trainingNotes", se.getTrainingNotes());
+    }
+
+    @Override
     protected String specificTable() {
         return "scientific_equipment";
     }

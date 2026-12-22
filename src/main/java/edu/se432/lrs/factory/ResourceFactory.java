@@ -76,6 +76,28 @@ public abstract class ResourceFactory {
         return r;
     }
 
+    /**
+     * The reverse of {@link #fromForm}: the values of {@code r} under the form field names, used to
+     * pre-fill the edit form. Template method too: common fields here, specific ones in the subclass.
+     */
+    public final Map<String, String> toForm(Resource r) {
+        Map<String, String> f = new LinkedHashMap<>();
+        f.put("type", getType().name());
+        f.put("name", r.getName());
+        f.put("description", r.getDescription());
+        put(f, "categoryId", r.getCategoryId());
+        f.put("departmentId", String.valueOf(r.getDepartmentId()));
+        f.put("location", r.getLocation());
+        put(f, "capacity", r.getCapacity());
+        put(f, "openTime", r.getOpenTime());
+        put(f, "closeTime", r.getCloseTime());
+        if (r.isOpenToAll()) {
+            f.put("openToAll", "on");
+        }
+        formSpecific(r, f);
+        return f;
+    }
+
     // ------------------------------------------------------------------ steps for the subclasses
 
     /** THE factory method: returns a new, empty object of this factory's type. */
@@ -86,6 +108,9 @@ public abstract class ResourceFactory {
 
     /** Reads the type-specific columns of the current v_resource row into {@code r}. */
     protected abstract void mapSpecific(Resource r, ResultSet rs) throws SQLException;
+
+    /** Writes the type-specific values of {@code r} into the form map (reverse of fillSpecific). */
+    protected abstract void formSpecific(Resource r, Map<String, String> form);
 
     public abstract ResourceType getType();
 
@@ -199,6 +224,13 @@ public abstract class ResourceFactory {
         } catch (NumberFormatException e) {
             errors.put(field, "Must be a whole number.");
             return null;
+        }
+    }
+
+    /** Puts {@code value.toString()} under {@code field}, or nothing when value is null. */
+    protected static void put(Map<String, String> form, String field, Object value) {
+        if (value != null) {
+            form.put(field, value.toString());
         }
     }
 

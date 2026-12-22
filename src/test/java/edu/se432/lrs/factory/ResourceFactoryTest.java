@@ -235,6 +235,27 @@ class ResourceFactoryTest {
     }
 
     @Test
+    void toFormIsTheReverseOfFromForm() {
+        Map<String, String> p = common(ResourceType.SCIENTIFIC_EQUIPMENT);
+        p.put("model", "Zeiss Axio");
+        p.put("serialNumber", "SN-123");
+        p.put("usageInstructions", "Wear gloves");
+        p.put("requiresTraining", "on");
+        ScientificEquipmentFactory f = new ScientificEquipmentFactory();
+
+        Map<String, String> form = f.toForm(f.fromForm(p));
+
+        assertEquals(p.get("name"), form.get("name"));
+        assertEquals("08:00", form.get("openTime"));
+        assertEquals("on", form.get("openToAll"));
+        assertEquals("on", form.get("requiresTraining"));
+        assertEquals("SN-123", form.get("serialNumber"));
+        assertEquals("SCIENTIFIC_EQUIPMENT", form.get("type"));
+        ScientificEquipment again = (ScientificEquipment) f.fromForm(form);
+        assertEquals("SN-123", again.getSerialNumber());
+    }
+
+    @Test
     void subtypeSqlUsesOnlyPlaceholders() {
         assertEquals("INSERT INTO meeting_room (room_number, seating_capacity, facilities, resource_id)"
                 + " VALUES (?, ?, ?, ?)", new MeetingRoomFactory().insertSpecificSql());
