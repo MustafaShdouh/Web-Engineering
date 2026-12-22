@@ -40,6 +40,14 @@ public class ComputerWorkstationFactory extends ResourceFactory {
     }
 
     @Override
+    protected void formSpecific(Resource r, Map<String, String> f) {
+        ComputerWorkstation cw = (ComputerWorkstation) r;
+        f.put("specifications", cw.getSpecifications());
+        f.put("installedSoftware", cw.getInstalledSoftware());
+        f.put("operatingSystem", cw.getOperatingSystem());
+    }
+
+    @Override
     protected String specificTable() {
         return "computer_workstation";
     }

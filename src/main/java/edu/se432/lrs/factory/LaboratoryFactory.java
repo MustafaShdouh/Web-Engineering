@@ -53,6 +53,15 @@ public class LaboratoryFactory extends ResourceFactory {
     }
 
     @Override
+    protected void formSpecific(Resource r, Map<String, String> f) {
+        Laboratory lab = (Laboratory) r;
+        f.put("labNumber", lab.getLabNumber());
+        f.put("supervisor", lab.getSupervisor());
+        f.put("availableWorkstations", String.valueOf(lab.getAvailableWorkstations()));
+        f.put("supportedActivities", lab.getSupportedActivities());
+    }
+
+    @Override
     protected String specificTable() {
         return "laboratory";
     }

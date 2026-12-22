@@ -51,6 +51,14 @@ public class MeetingRoomFactory extends ResourceFactory {
     }
 
     @Override
+    protected void formSpecific(Resource r, Map<String, String> f) {
+        MeetingRoom room = (MeetingRoom) r;
+        f.put("roomNumber", room.getRoomNumber());
+        f.put("seatingCapacity", String.valueOf(room.getSeatingCapacity()));
+        f.put("facilities", room.getFacilities());
+    }
+
+    @Override
     protected String specificTable() {
         return "meeting_room";
     }
