@@ -2,7 +2,9 @@ package edu.se432.lrs.web.filter;
 
 import edu.se432.lrs.model.Role;
 import edu.se432.lrs.model.SessionUser;
+import edu.se432.lrs.model.User;
 import edu.se432.lrs.service.AuthService;
+import edu.se432.lrs.service.UserService;
 import edu.se432.lrs.web.util.Flash;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,10 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,6 +40,7 @@ class AuthorizationFilterTest {
     private final HttpSession session = mock(HttpSession.class);
     private final FilterChain chain = mock(FilterChain.class);
     private final AuthService auth = mock(AuthService.class);
+    private final UserService users = mock(UserService.class);
 
     @ParameterizedTest
     @CsvSource({
@@ -75,7 +80,7 @@ class AuthorizationFilterTest {
     @ValueSource(strings = {"/", "/login", "/register", "/api/departments", "/static/css/app.css"})
     void publicPathsAreOpenToGuests(String path) throws Exception {
         request(req, path, null);
-        new AuthenticationFilter(auth).doFilter(req, resp, chain);
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
         new AuthorizationFilter().doFilter(req, resp, chain);
         verify(chain, times(2)).doFilter(req, resp);
         verify(auth, never()).isActive(anyLong());
@@ -85,7 +90,7 @@ class AuthorizationFilterTest {
     void guestIsSentToLoginAndBackAfterwards() throws Exception {
         request(req, "/my/reservations", null);
         when(req.getQueryString()).thenReturn("tab=history&page=2");
-        new AuthenticationFilter(auth).doFilter(req, resp, chain);
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
         verify(resp).sendRedirect("/labres/login?next=%2Fmy%2Freservations%3Ftab%3Dhistory%26page%3D2");
         verify(chain, never()).doFilter(any(), any());
     }
@@ -94,7 +99,7 @@ class AuthorizationFilterTest {
     void guestPostIsSentToLoginWithoutNext() throws Exception {
         request(req, "/my/reservations/cancel", null);
         when(req.getMethod()).thenReturn("POST");
-        new AuthenticationFilter(auth).doFilter(req, resp, chain);
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
         verify(resp).sendRedirect("/labres/login");
     }
 
@@ -102,21 +107,48 @@ class AuthorizationFilterTest {
     void activeUserPasses() throws Exception {
         request(req, "/resources", Role.STUDENT);
         when(auth.isActive(7)).thenReturn(true);
-        new AuthenticationFilter(auth).doFilter(req, resp, chain);
+        when(users.getById(7)).thenReturn(user(Role.STUDENT));
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
         verify(chain).doFilter(req, resp);
         verify(session, never()).invalidate();
+    }
+
+    @Test
+    void demotedLabAdminLosesTheRoleOnTheNextRequest() throws Exception {
+        request(req, "/manage/resources", Role.LAB_ADMIN);
+        when(auth.isActive(7)).thenReturn(true);
+        when(users.getById(7)).thenReturn(user(Role.FACULTY));
+
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
+
+        ArgumentCaptor<Object> refreshed = ArgumentCaptor.forClass(Object.class);
+        verify(session).setAttribute(eq("currentUser"), refreshed.capture());
+        assertEquals(Role.FACULTY, ((SessionUser) refreshed.getValue()).getRole());
+
+        when(session.getAttribute("currentUser")).thenReturn(refreshed.getValue());
+        FilterChain servlet = mock(FilterChain.class);
+        new AuthorizationFilter().doFilter(req, resp, servlet);
+        verify(resp).sendError(403);
+        verify(servlet, never()).doFilter(any(), any());
     }
 
     @Test
     void blockedUserLosesTheSessionOnTheNextRequest() throws Exception {
         request(req, "/resources", Role.STUDENT);
         when(auth.isActive(7)).thenReturn(false);
-        new AuthenticationFilter(auth).doFilter(req, resp, chain);
+        new AuthenticationFilter(auth, users).doFilter(req, resp, chain);
         verify(session).invalidate();
         verify(session).setAttribute(eq(Flash.ATTRIBUTE), any(Flash.class));
         verify(resp).sendRedirect("/labres/login");
         verify(chain, never()).doFilter(any(), any());
         verify(resp, never()).sendError(anyInt());
+    }
+
+    private static User user(Role role) {
+        User u = new User();
+        u.setId(7);
+        u.setRole(role);
+        return u;
     }
 
     private void request(HttpServletRequest r, String path, Role role) {

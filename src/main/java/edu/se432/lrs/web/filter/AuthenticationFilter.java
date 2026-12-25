@@ -3,6 +3,7 @@ package edu.se432.lrs.web.filter;
 import edu.se432.lrs.config.AppServices;
 import edu.se432.lrs.model.SessionUser;
 import edu.se432.lrs.service.AuthService;
+import edu.se432.lrs.service.UserService;
 import edu.se432.lrs.web.util.Flash;
 import edu.se432.lrs.web.util.Forms;
 import edu.se432.lrs.web.util.Views;
@@ -17,24 +18,29 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 4th filter: everything except the public paths needs a logged-in, still active user.
+ * 4th filter: everything except the public paths needs a logged-in, still active user. It also refreshes
+ * currentUser from the database, so the filters and servlets after it never work with an old role.
  * It does not care about roles; that is AuthorizationFilter's job.
  */
 public class AuthenticationFilter extends HttpFilter {
 
     private AuthService auth;
+    private UserService users;
 
-    /** Used by the container; init() then finds the service. */
+    /** Used by the container; init() then finds the services. */
     public AuthenticationFilter() {
     }
 
-    AuthenticationFilter(AuthService auth) {
+    AuthenticationFilter(AuthService auth, UserService users) {
         this.auth = auth;
+        this.users = users;
     }
 
     @Override
     public void init() throws ServletException {
-        auth = AppServices.from(getServletContext()).auth();
+        AppServices app = AppServices.from(getServletContext());
+        auth = app.auth();
+        users = app.users();
     }
 
     @Override
@@ -56,6 +62,8 @@ public class AuthenticationFilter extends HttpFilter {
             Views.redirect(req, resp, "/login");
             return;
         }
+        // A changed role or managed department also takes effect at once, without a new login.
+        req.getSession().setAttribute("currentUser", SessionUser.from(users.getById(me.getId())));
         chain.doFilter(req, resp);
     }
 
