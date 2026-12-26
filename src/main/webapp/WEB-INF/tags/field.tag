@@ -17,15 +17,15 @@
   <label for="${pageScope.name}"><c:out value="${pageScope.label}"/><c:if test="${pageScope.required}"><span class="muted"> *</span></c:if></label>
   <c:choose>
     <c:when test="${pageScope.inputType == 'textarea'}">
-      <textarea id="${pageScope.name}" name="${pageScope.name}" rows="3" ${pageScope.required ? 'required' : ''}
-                ${not empty pageScope.maxlength ? 'maxlength="'.concat(pageScope.maxlength).concat('"') : ''}
+      <textarea id="${pageScope.name}" name="${pageScope.name}" rows="3" ${pageScope.required ? ' required ' : ''}
+                ${not empty pageScope.maxlength ? ' maxlength="'.concat(pageScope.maxlength).concat('" ') : ''}
                 class="${not empty pageScope.err ? 'is-invalid' : ''}"><c:out value="${pageScope.value}"/></textarea>
     </c:when>
     <c:otherwise>
       <input id="${pageScope.name}" name="${pageScope.name}" type="${empty pageScope.inputType ? 'text' : pageScope.inputType}" value="${fn:escapeXml(pageScope.value)}"
-             ${pageScope.required ? 'required' : ''}
-             ${not empty pageScope.maxlength ? 'maxlength="'.concat(pageScope.maxlength).concat('"') : ''}
-             ${not empty pageScope.min ? 'min="'.concat(pageScope.min).concat('"') : ''}
+             ${pageScope.required ? ' required ' : ''}
+             ${not empty pageScope.maxlength ? ' maxlength="'.concat(pageScope.maxlength).concat('" ') : ''}
+             ${not empty pageScope.min ? ' min="'.concat(pageScope.min).concat('" ') : ''}
              class="${not empty pageScope.err ? 'is-invalid' : ''}">
     </c:otherwise>
   </c:choose>
