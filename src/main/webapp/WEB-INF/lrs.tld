@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EL functions of LabRes (owner S2), used as ${lrs:date(x)} etc. -->
+<taglib xmlns="https://jakarta.ee/xml/ns/jakartaee"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_0.xsd"
+        version="3.0">
+    <tlib-version>1.0</tlib-version>
+    <short-name>lrs</short-name>
+    <uri>http://se432.edu/lrs</uri>
+
+    <function>
+        <name>date</name>
+        <function-class>edu.se432.lrs.web.util.TimeFormat</function-class>
+        <function-signature>java.lang.String date(java.lang.Object)</function-signature>
+    </function>
+    <function>
+        <name>time</name>
+        <function-class>edu.se432.lrs.web.util.TimeFormat</function-class>
+        <function-signature>java.lang.String time(java.lang.Object)</function-signature>
+    </function>
+    <function>
+        <name>dateTime</name>
+        <function-class>edu.se432.lrs.web.util.TimeFormat</function-class>
+        <function-signature>java.lang.String dateTime(java.lang.Object)</function-signature>
+    </function>
+    <function>
+        <name>hours</name>
+        <function-class>edu.se432.lrs.web.util.TimeFormat</function-class>
+        <function-signature>java.lang.String hours(java.lang.Object)</function-signature>
+    </function>
+</taglib>
