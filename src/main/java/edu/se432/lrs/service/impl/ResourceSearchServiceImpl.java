@@ -49,7 +49,7 @@ public class ResourceSearchServiceImpl implements ResourceSearchService {
     public Page<Resource> search(SessionUser user, ResourceSearchQuery q) {
         ResourceSearchQuery query = (q == null) ? new ResourceSearchQuery() : q;
         int page = Math.max(1, query.getPage());
-        int offset = (page - 1) * PAGE_SIZE;
+        long offset = (page - 1L) * PAGE_SIZE;
 
         return tx.readOnly(c -> {
             Set<Long> trainingIds = (user != null && user.getRole() == Role.STUDENT)

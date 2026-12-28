@@ -34,17 +34,12 @@
         <section class="card stack">
             <h2>Schedule maintenance window</h2>
 
-            <c:if test="${not empty error}">
-                <div class="alert alert-error stack">
-                    <p><c:out value="${error}"/></p>
-                    <c:if test="${conflictCode == 'RESERVATIONS_EXIST'}">
-                        <div class="row">
-                            <a class="btn btn-sm"
-                               href="${pageContext.request.contextPath}/manage/reservations?resourceId=${resource.id}">
-                                View reservations
-                            </a>
-                        </div>
-                    </c:if>
+            <c:if test="${conflictCode == 'RESERVATIONS_EXIST'}">
+                <div class="row">
+                    <a class="btn btn-sm"
+                       href="${pageContext.request.contextPath}/manage/reservations?resourceId=${resource.id}">
+                        View reservations
+                    </a>
                 </div>
             </c:if>
 

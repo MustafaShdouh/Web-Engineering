@@ -61,6 +61,12 @@ public class StatisticsServiceImpl implements StatisticsService {
         if (to == null) {
             throw new ValidationException("to", "Choose an end date.");
         }
+        if (from.getYear() < 1 || from.getYear() > 9999) {
+            throw new ValidationException("from", "Enter a valid date.");
+        }
+        if (to.getYear() < 1 || to.getYear() > 9999) {
+            throw new ValidationException("to", "Enter a valid date.");
+        }
         if (from.isAfter(to)) {
             throw new ValidationException("to", "The end date must be on or after the start date.");
         }

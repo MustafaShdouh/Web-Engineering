@@ -113,7 +113,12 @@ public class ResourceSearchQuery {
 
         if (dateRaw != null) {
             try {
-                q.setDate(LocalDate.parse(dateRaw));
+                LocalDate parsed = LocalDate.parse(dateRaw);
+                if (parsed.getYear() < 1 || parsed.getYear() > 9999) {
+                    errors.put("date", "Enter a valid date.");
+                } else {
+                    q.setDate(parsed);
+                }
             } catch (DateTimeParseException e) {
                 errors.put("date", "Invalid date format (expected YYYY-MM-DD).");
             }
@@ -262,9 +267,5 @@ public class ResourceSearchQuery {
 
     public int getPageSize() {
         return DEFAULT_PAGE_SIZE;
-    }
-
-    public int getOffset() {
-        return (getPage() - 1) * DEFAULT_PAGE_SIZE;
     }
 }

@@ -59,6 +59,10 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 throw new ValidationException(errors);
             }
 
+            if (end.getYear() > 9999) {
+                throw new ValidationException("endDate", "Enter a valid date.");
+            }
+
             int overlapping = reservations.countActiveOverlapping(c, resourceId, start, end);
             if (overlapping > 0) {
                 throw new ConflictException(
