@@ -10,10 +10,6 @@
     <h1>Reservations</h1>
   </div>
 
-  <c:if test="${not empty error}">
-    <div class="alert alert-error"><c:out value="${error}"/></div>
-  </c:if>
-
   <form method="get" action="${ctx}/manage/reservations" class="toolbar" data-autosubmit>
     <div class="field">
       <label for="status">Status</label>

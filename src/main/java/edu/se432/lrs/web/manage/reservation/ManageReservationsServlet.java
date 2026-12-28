@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,8 +53,8 @@ public class ManageReservationsServlet extends HttpServlet {
         try {
             f.setStatus("ALL".equals(statusParam) ? null : ReservationStatus.valueOf(statusParam));
             f.setResourceId(Forms.longOrNull(req, "resourceId"));
-            f.setFrom(Forms.dateOrNull(req, "from"));
-            f.setTo(Forms.dateOrNull(req, "to"));
+            f.setFrom(filterDate(req, "from"));
+            f.setTo(filterDate(req, "to"));
             f.setQ(form.get("q"));
         } catch (IllegalArgumentException | ValidationException e) {
             // A hand-edited query string: show the default list with a message instead of failing.
@@ -74,6 +75,15 @@ public class ManageReservationsServlet extends HttpServlet {
         req.setAttribute("scopeResources", resourcesInScope(me));
         req.setAttribute("pagerBase", pagerBase(statusParam, f));
         Views.render(req, resp, "manage/reservations");
+    }
+
+    /** A filter date. Years outside 1 to 9999 parse in Java but are too large for the database, so they are refused. */
+    private static LocalDate filterDate(HttpServletRequest req, String name) {
+        LocalDate date = Forms.dateOrNull(req, name);
+        if (date != null && (date.getYear() < 1 || date.getYear() > 9999)) {
+            throw new ValidationException(name, "Enter a valid date.");
+        }
+        return date;
     }
 
     /** Every resource the actor manages, for the resource select (ResourceService pages by 20, so read all pages). */
