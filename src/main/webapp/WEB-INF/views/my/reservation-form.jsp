@@ -31,10 +31,6 @@
           <div class="calendar" data-resource-id="${resource.id}" data-days="7" data-select="true"></div>
         </section>
 
-        <c:if test="${not empty error}">
-          <div class="alert alert-error"><c:out value="${error}"/></div>
-        </c:if>
-
         <form method="post" action="${pageContext.request.contextPath}/my/reservations/new" class="card form-grid"
               id="reservation-form" data-resource-id="${resource.id}">
           <t:csrf/>

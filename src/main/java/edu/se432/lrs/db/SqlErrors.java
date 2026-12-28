@@ -16,7 +16,7 @@ public final class SqlErrors {
 
     /**
      * 23P01 -> ConflictException("OVERLAP"); 23505 -> ConflictException("DUPLICATE");
-     * 23503 -> ConflictException("IN_USE"); 40001/40P01 -> ConflictException("RETRY");
+     * 23503/23001 -> ConflictException("IN_USE"); 40001/40P01 -> ConflictException("RETRY");
      * anything else -> DataAccessException. Keeps the constraint name in the message.
      */
     public static AppException translate(SQLException e) {
@@ -32,6 +32,7 @@ public final class SqlErrors {
                 case "23505":
                     return new ConflictException("DUPLICATE", "This value already exists" + suffix);
                 case "23503":
+                case "23001":               // ON DELETE RESTRICT, since PostgreSQL 18
                     return new ConflictException("IN_USE", "This item is still in use" + suffix);
                 case "40001":
                 case "40P01":

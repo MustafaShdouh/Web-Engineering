@@ -23,6 +23,7 @@ class SqlErrorsTest {
         "23P01, OVERLAP",
         "23505, DUPLICATE",
         "23503, IN_USE",
+        "23001, IN_USE",
         "40001, RETRY",
         "40P01, RETRY"
     })
