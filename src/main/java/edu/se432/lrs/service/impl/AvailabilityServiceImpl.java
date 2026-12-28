@@ -84,6 +84,9 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         if (from == null) {
             throw new ValidationException("from", "Start date is required.");
         }
+        if (from.getYear() < 1 || from.getYear() > 9999) {
+            throw new ValidationException("from", "Enter a valid date.");
+        }
         if (days < 1 || days > 14) {
             throw new ValidationException("days", "Days must be between 1 and 14.");
         }

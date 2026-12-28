@@ -6,7 +6,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 public interface ResourceSearchDao {
-    List<Long> findIds(Connection c, SqlWhereBuilder where, int limit, int offset) throws SQLException;
+    List<Long> findIds(Connection c, SqlWhereBuilder where, int limit, long offset) throws SQLException;
 
     long count(Connection c, SqlWhereBuilder where) throws SQLException;
 }

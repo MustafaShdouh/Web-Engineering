@@ -16,13 +16,13 @@ public class JdbcResourceSearchDao implements ResourceSearchDao {
     }
 
     @Override
-    public List<Long> findIds(Connection c, SqlWhereBuilder where, int limit, int offset) throws SQLException {
+    public List<Long> findIds(Connection c, SqlWhereBuilder where, int limit, long offset) throws SQLException {
         String sql = "SELECT id FROM v_resource" + where.toSql()
                 + " ORDER BY name, id LIMIT ? OFFSET ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             int nextIndex = where.bind(ps, 1);
             ps.setInt(nextIndex, limit);
-            ps.setInt(nextIndex + 1, offset);
+            ps.setLong(nextIndex + 1, offset);
             List<Long> ids = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

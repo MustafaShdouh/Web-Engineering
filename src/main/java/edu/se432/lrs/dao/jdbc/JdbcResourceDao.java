@@ -195,7 +195,7 @@ public class JdbcResourceDao implements ResourceDao {
         try (PreparedStatement ps = c.prepareStatement(SELECT + where + " ORDER BY lower(name), id LIMIT ? OFFSET ?")) {
             int next = bind(ps, params);
             ps.setInt(next++, size);
-            ps.setInt(next, (p - 1) * size);
+            ps.setLong(next, (p - 1L) * size);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     items.add(map(rs));
